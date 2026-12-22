@@ -1,6 +1,8 @@
 <script lang="ts">
   import ImagePlus from "@lucide/svelte/icons/image-plus";
+  import { tick } from "svelte";
 
+  import { movedCaret } from "../caret.ts";
   import type { Editor } from "../editor.svelte.ts";
 
   type Props = { editor: Editor };
@@ -10,6 +12,22 @@
   let textarea = $state<HTMLTextAreaElement>();
   let picker = $state<HTMLInputElement>();
   let dragging = $state(false);
+
+  // Text that wasn't typed here would otherwise send the caret to the end.
+  $effect.pre(() => {
+    const after = editor.body;
+    const area = textarea;
+    if (!area || area.value === after) {
+      return;
+    }
+    const { scrollTop, value: before } = area;
+    const start = movedCaret(before, after, area.selectionStart);
+    const end = movedCaret(before, after, area.selectionEnd);
+    void tick().then(() => {
+      area.setSelectionRange(start, end);
+      area.scrollTop = scrollTop;
+    });
+  });
 
   const insert = (text: string) => {
     if (!textarea) {

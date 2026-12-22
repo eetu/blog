@@ -109,6 +109,20 @@ async fn saves_keep_the_address_and_refuse_stale_or_invalid_edits() {
         .saved(&draft, json!({ "title": "Same", "published": true }))
         .await;
     let renamed = author.saved(&first, json!({ "title": "Renamed" })).await;
+    let version = format!("/api/posts/{}/version", first["id"].as_str().unwrap());
+    assert_eq!(
+        author.send(Method::GET, &version, json!({})).await.1,
+        json!({ "version": renamed["version"] })
+    );
+    assert_eq!(
+        stack
+            .signed_in("Bo")
+            .await
+            .send(Method::GET, &version, json!({}))
+            .await
+            .0,
+        StatusCode::NOT_FOUND
+    );
     assert_eq!(renamed["slug"], "same");
     let second = author
         .saved(

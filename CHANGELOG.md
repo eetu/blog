@@ -5,6 +5,12 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and vers
 
 ## [Unreleased]
 
+### Added
+
+- An open editor shows changes a coding agent or another tab saves, within a few seconds. With
+  unsaved text, it asks which version to keep.
+- A post you come back to shows its latest text without a reload.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added

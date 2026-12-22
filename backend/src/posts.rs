@@ -204,6 +204,24 @@ pub async fn source(
         .map(|post| Json(post.into()))
 }
 
+#[derive(Serialize)]
+pub struct Version {
+    version: i32,
+}
+
+/// What an open editor asks every few seconds, to follow changes made elsewhere.
+pub async fn version(
+    State(state): State<AppState>,
+    Auth(user): Auth,
+    Path(id): Path<Uuid>,
+) -> AppResult<Json<Version>> {
+    own_post(&state, id, &user.id).await.map(|post| {
+        Json(Version {
+            version: post.version,
+        })
+    })
+}
+
 pub async fn own_post(state: &AppState, id: Uuid, author: &str) -> AppResult<Post> {
     sqlx::query_as(concat!(
         select_post!(),

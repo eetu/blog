@@ -42,6 +42,18 @@
     };
   });
 
+  /** Coming back to the page shows what changed meanwhile. */
+  const refresh = async () => {
+    const shown = post;
+    if (!shown?.slug || document.visibilityState !== "visible") {
+      return;
+    }
+    const now = await api.read(shown.slug).catch(() => shown);
+    if (post === shown && now.updated_at !== shown.updated_at) {
+      post = now;
+    }
+  };
+
   // On <html>, so the header and the space around the article take the colours too.
   $effect(() => {
     if (post) {
@@ -50,6 +62,9 @@
     return () => delete document.documentElement.dataset.postTheme;
   });
 </script>
+
+<svelte:window onfocus={refresh} />
+<svelte:document onvisibilitychange={refresh} />
 
 <svelte:head
   ><title>{post ? `${post.title} · captain's blog` : "captain's blog"}</title></svelte:head

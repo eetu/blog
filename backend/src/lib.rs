@@ -94,6 +94,7 @@ fn router(state: AppState) -> Router {
             "/api/posts/{id}",
             get(posts::source).put(posts::update).delete(posts::delete),
         )
+        .route("/api/posts/{id}/version", get(posts::version))
         .route("/api/posts/{id}/images", post(images::upload))
         .route("/api/read/{slug}", get(posts::read))
         .route("/api/preview", post(posts::preview))
