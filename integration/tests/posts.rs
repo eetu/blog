@@ -156,11 +156,19 @@ async fn saves_keep_the_address_and_refuse_stale_or_invalid_edits() {
 #[ignore = "spawns the backend; needs `just db`"]
 async fn signing_out_ends_the_session() {
     let stack = Stack::start().await.unwrap();
-    let author = stack.signed_in("Aino").await;
+    let (author, cookie) = stack.signed_in_with_cookie("Aino").await;
     assert!(author.get("/api/me").await.1.contains("Aino"));
+    let thief = stack.visitor();
+    assert!(thief.get_as(&cookie, "/api/me").await.contains("Aino"));
     assert_eq!(
         author.send(Method::POST, "/auth/logout", json!({})).await.0,
         StatusCode::NO_CONTENT
+    );
+    assert!(
+        thief
+            .get_as(&cookie, "/api/me")
+            .await
+            .contains("\"user\":null")
     );
     assert!(author.get("/api/me").await.1.contains("\"user\":null"));
 }

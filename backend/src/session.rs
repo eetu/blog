@@ -1,5 +1,5 @@
-//! Who is asking. A signed cookie holds the user id and its expiry; the name
-//! comes from the database.
+//! Who is asking. The signed cookie holds a random token, and the session it stands
+//! for is in the database, so signing out ends it for every copy of the cookie.
 
 use axum::Json;
 use axum::extract::{FromRequestParts, State};
@@ -7,15 +7,17 @@ use axum::http::StatusCode;
 use axum::http::request::Parts;
 use axum_extra::extract::cookie::{Cookie, SameSite, SignedCookieJar};
 use serde::{Deserialize, Serialize};
-use time::{Duration, OffsetDateTime};
+use time::Duration;
 
 use crate::AppState;
 use crate::config::SignIn;
 use crate::error::{AppError, AppResult};
+use crate::oauth::{hash, secret};
 use crate::slug::slugify;
 
 const COOKIE: &str = "blog_session";
-const LIFETIME: Duration = Duration::days(30);
+/// After this the provider is asked again, so someone it no longer knows is out.
+pub const DAYS: i32 = 7;
 
 #[derive(Clone, Serialize, sqlx::FromRow)]
 pub struct User {
@@ -45,14 +47,13 @@ impl FromRequestParts<AppState> for Viewer {
         let Some(cookie) = jar.get(COOKIE) else {
             return Ok(Self(None));
         };
-        let now = OffsetDateTime::now_utc().unix_timestamp();
-        let Some(id) = unexpired(cookie.value(), now) else {
-            return Ok(Self(None));
-        };
-        let user = sqlx::query_as("SELECT id, name FROM users WHERE id = $1")
-            .bind(id)
-            .fetch_optional(&state.db)
-            .await?;
+        let user = sqlx::query_as(
+            "SELECT u.id, u.name FROM sessions s JOIN users u ON u.id = s.user_id
+             WHERE s.token_hash = $1 AND s.expires_at > now()",
+        )
+        .bind(hash(cookie.value()))
+        .fetch_optional(&state.db)
+        .await?;
         Ok(Self(user))
     }
 }
@@ -64,12 +65,6 @@ impl FromRequestParts<AppState> for Auth {
         let viewer = Viewer::from_request_parts(parts, state).await?;
         viewer.0.map(Self).ok_or(AppError::Unauthorized)
     }
-}
-
-/// The user id in a cookie value of the form `<unix expiry>|<id>`.
-fn unexpired(value: &str, now: i64) -> Option<&str> {
-    let (expiry, id) = value.split_once('|')?;
-    (expiry.parse::<i64>().ok()? > now).then_some(id)
 }
 
 /// `any_name` is the local version's sign-in form; otherwise the provider has it.
@@ -132,29 +127,38 @@ pub async fn begin(
     .fetch_one(&state.db)
     .await?;
 
-    let expiry = (OffsetDateTime::now_utc() + LIFETIME).unix_timestamp();
-    let cookie = Cookie::build((COOKIE, format!("{expiry}|{}", user.id)))
+    sqlx::query("DELETE FROM sessions WHERE expires_at < now()")
+        .execute(&state.db)
+        .await?;
+    let token = secret();
+    sqlx::query(
+        "INSERT INTO sessions (token_hash, user_id, expires_at)
+         VALUES ($1, $2, now() + make_interval(days => $3))",
+    )
+    .bind(hash(&token))
+    .bind(&user.id)
+    .bind(DAYS)
+    .execute(&state.db)
+    .await?;
+    let cookie = Cookie::build((COOKIE, token))
         .path("/")
         .http_only(true)
         .secure(state.cfg.secure_cookies())
         .same_site(SameSite::Lax)
-        .max_age(LIFETIME);
+        .max_age(Duration::days(DAYS.into()));
     Ok((jar.add(cookie), user))
 }
 
-pub async fn sign_out(jar: SignedCookieJar) -> (SignedCookieJar, StatusCode) {
-    let gone = Cookie::build(COOKIE).path("/");
-    (jar.remove(gone), StatusCode::NO_CONTENT)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::unexpired;
-
-    #[test]
-    fn a_session_ends_at_its_expiry() {
-        assert_eq!(unexpired("100|dev:aino", 99), Some("dev:aino"));
-        assert_eq!(unexpired("100|dev:aino", 100), None);
-        assert_eq!(unexpired("dev:aino", 0), None);
+pub async fn sign_out(
+    State(state): State<AppState>,
+    jar: SignedCookieJar,
+) -> AppResult<(SignedCookieJar, StatusCode)> {
+    if let Some(cookie) = jar.get(COOKIE) {
+        sqlx::query("DELETE FROM sessions WHERE token_hash = $1")
+            .bind(hash(cookie.value()))
+            .execute(&state.db)
+            .await?;
     }
+    let gone = Cookie::build(COOKIE).path("/");
+    Ok((jar.remove(gone), StatusCode::NO_CONTENT))
 }

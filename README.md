@@ -29,7 +29,7 @@ person's own posts, change who can read them, and upload images. The page `/conn
 profile menu, has the commands for Claude Code and OpenCode, and lists the connected apps.
 
 Connecting opens the blog in the browser, where the person signs in as usual and presses allow. A
-connection lasts 30 days, or until it's disconnected on that page.
+connection lasts 7 days, or until it's disconnected on that page.
 
 ## Host it
 

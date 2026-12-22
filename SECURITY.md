@@ -9,15 +9,15 @@ writing need a sign-in.
   client is a member, so the provider decides whether that includes guests. The flow uses PKCE, a
   nonce and a state bound to the browser. The server refuses to start without a provider, unless
   `DEV_AUTH=1` on a loopback address.
-- **Sessions** are signed cookies: HTTP-only, SameSite=Lax and Secure. One lasts 30 days, and signing
-  out ends it in that browser.
+- **Sessions** are in the database, stored hashed; the signed cookie that opens one is HTTP-only,
+  SameSite=Lax and Secure. One lasts 7 days, and signing out ends it.
 - **Who may read a post** is one SQL predicate (`readable!` in `backend/src/posts.rs`), used for
   posts, images and link previews. Only an author's own posts can be edited.
 - **Markdown** is untrusted. It's sanitized on the server, and a content security policy blocks
   foreign scripts and images.
 - **Connected apps** get tokens from the blog's own OAuth server, after the member allows them on
   `/connect/allow`. Codes go only to loopback addresses, claude.ai and claude.com. Tokens are stored
-  hashed; a connection lasts 30 days or until it's disconnected.
+  hashed; a connection lasts 7 days or until it's disconnected.
 
 ## Secrets
 
@@ -26,8 +26,9 @@ writing need a sign-in.
 
 ## Accepted risks
 
-- Someone the provider no longer lets in keeps their session and connections until they expire, at
-  most 30 days. Changing `SESSION_KEY` ends the sessions; deleting rows from `connections` ends those.
+- Someone the provider no longer lets in keeps their session for up to 7 days, and an app
+  they connect meanwhile for 7 days more. Deleting their rows from `sessions` and `connections`
+  ends both at once.
 - Request rates are limited by the reverse proxy and not by the app.
 
 ## Reporting

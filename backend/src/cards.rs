@@ -1,11 +1,14 @@
 //! The picture a chat app shows for a link: the title on the post's own colours.
 
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
+use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::header;
 use axum::response::{IntoResponse, Response};
 use resvg::{tiny_skia, usvg};
+use tokio::sync::Mutex;
 use ttf_parser::Face;
 
 use crate::AppState;
@@ -25,6 +28,13 @@ const SIZES: [(f32, usize); 4] = [(84.0, 3), (68.0, 4), (56.0, 5), (46.0, 6)];
 
 static FACE: LazyLock<Face<'static>> =
     LazyLock::new(|| Face::parse(FONT, 0).expect("the bundled font parses"));
+
+/// Theme, title and byline: all a card shows.
+type Shows = (&'static str, String, String);
+
+/// Cards already drawn. The lock is held while drawing, so requests can't pile up work.
+static DRAWN: LazyLock<Mutex<HashMap<Shows, Bytes>>> = LazyLock::new(Mutex::default);
+const MAX_DRAWN: usize = 200;
 
 /// The one bundled font, for all text.
 struct OneFont;
@@ -66,11 +76,25 @@ pub async fn post(State(state): State<AppState>, Path(slug): Path<String>) -> Ap
 }
 
 async fn respond(theme: &'static Theme, title: String, byline: String) -> AppResult<Response> {
-    let png = tokio::task::spawn_blocking(move || draw(theme, &title, &byline))
-        .await
-        .ok()
-        .flatten()
-        .ok_or(AppError::NotFound)?;
+    let shows = (theme.id.as_str(), title, byline);
+    let mut drawn = DRAWN.lock().await;
+    let png = if let Some(png) = drawn.get(&shows) {
+        png.clone()
+    } else {
+        let (_, title, byline) = shows.clone();
+        let png: Bytes = tokio::task::spawn_blocking(move || draw(theme, &title, &byline))
+            .await
+            .ok()
+            .flatten()
+            .ok_or(AppError::NotFound)?
+            .into();
+        if drawn.len() >= MAX_DRAWN {
+            drawn.clear();
+        }
+        drawn.insert(shows, png.clone());
+        png
+    };
+    drop(drawn);
     let headers = [
         (header::CONTENT_TYPE, "image/png"),
         (header::CACHE_CONTROL, "public, max-age=86400"),

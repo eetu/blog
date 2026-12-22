@@ -92,12 +92,21 @@ impl Stack {
     }
 
     pub async fn signed_in(&self, name: &str) -> Visitor {
+        self.signed_in_with_cookie(name).await.0
+    }
+
+    /// The visitor, and the session cookie as `name=value`.
+    pub async fn signed_in_with_cookie(&self, name: &str) -> (Visitor, String) {
         let visitor = self.visitor();
-        let (status, _) = visitor
-            .send(Method::POST, "/auth/dev", json!({ "name": name }))
-            .await;
-        assert_eq!(status, StatusCode::OK);
-        visitor
+        let request = visitor
+            .client
+            .post(format!("{}/auth/dev", self.base))
+            .json(&json!({ "name": name }));
+        let response = request.send().await.expect("request");
+        assert_eq!(response.status(), StatusCode::OK);
+        let cookie = response.headers()["set-cookie"].to_str().expect("text");
+        let cookie = cookie.split(';').next().unwrap_or_default().to_owned();
+        (visitor, cookie)
     }
 }
 
@@ -119,6 +128,13 @@ impl Drop for Stack {
 }
 
 impl Visitor {
+    /// Reads a page with this cookie alone.
+    pub async fn get_as(&self, cookie: &str, path: &str) -> String {
+        let request = self.client.get(format!("{}{path}", self.base));
+        let response = request.header("cookie", cookie).send().await;
+        response.expect("request").text().await.expect("text")
+    }
+
     /// Sends JSON and returns the status and the JSON answer (null when there is none).
     pub async fn send(&self, method: Method, path: &str, body: Value) -> (StatusCode, Value) {
         let request = self
