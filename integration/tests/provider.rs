@@ -10,8 +10,8 @@ use openidconnect::{
     LocalizedClaim, Nonce, PrivateSigningKey, StandardClaims, SubjectIdentifier,
 };
 use reqwest::{StatusCode, Url};
-use rsa::RsaPrivateKey;
 use rsa::pkcs1::{EncodeRsaPrivateKey, LineEnding};
+use rsa::{Generate, PrivateKey};
 use serde_json::json;
 use wiremock::matchers::{body_string_contains, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -26,7 +26,7 @@ struct Provider {
 impl Provider {
     async fn start() -> Self {
         let server = MockServer::start().await;
-        let private = RsaPrivateKey::new(&mut rsa::rand_core::OsRng, 2048).unwrap();
+        let private = PrivateKey::generate();
         let pem = private.to_pkcs1_pem(LineEnding::LF).unwrap();
         let key =
             CoreRsaPrivateSigningKey::from_pem(&pem, Some(JsonWebKeyId::new("k".into()))).unwrap();

@@ -259,6 +259,8 @@ jobs:
           load: true
           tags: blog:ci
           cache-from: type=gha
+          # Pull requests and releases read only main's cache.
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max' || '' }}
       - name: Starts and serves the page
         run: |
           docker run -d --name blog --network host \
