@@ -18,8 +18,8 @@ dotenvy = "0.15"
 hmac = "0.13"
 mime_guess = "2"
 openidconnect = "4.1"
-reqwest = { version = "0.12", default-features = false, features = ["json", "cookies"] }
-rsa = "0.9"
+reqwest = { version = "0.13", default-features = false, features = ["json", "cookies"] }
+rsa = "0.10"
 resvg = { version = "0.51", default-features = false, features = ["text"] }
 rmcp = { version = "3.16", features = ["transport-streamable-http-server"] }
 serde = { version = "1", features = ["derive"] }
