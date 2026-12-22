@@ -17,12 +17,10 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::{AppError, AppResult};
-use crate::session::{Auth, User};
+use crate::session::{self, Auth, User};
 
 const CODE_MINUTES: i32 = 5;
 const ACCESS_SECONDS: i32 = 3600;
-/// As long as a browser session: after that the person signs in again.
-const CONNECTION_DAYS: i32 = 30;
 const MAX_NAME_CHARS: usize = 60;
 
 /// Callbacks outside the person's own computer. A code sent anywhere else would
@@ -356,7 +354,7 @@ pub async fn token(
             .bind(hash(&access))
             .bind(hash(&refresh))
             .bind(f64::from(ACCESS_SECONDS))
-            .bind(CONNECTION_DAYS)
+            .bind(session::DAYS)
             .execute(&state.db)
             .await?;
         }
@@ -489,14 +487,14 @@ pub async fn disconnect(
 }
 
 /// 244 random bits from the operating system.
-fn secret() -> String {
+pub fn secret() -> String {
     let mut bytes = [0; 32];
     bytes[..16].copy_from_slice(Uuid::new_v4().as_bytes());
     bytes[16..].copy_from_slice(Uuid::new_v4().as_bytes());
     URL_SAFE_NO_PAD.encode(bytes)
 }
 
-fn hash(secret: &str) -> Vec<u8> {
+pub fn hash(secret: &str) -> Vec<u8> {
     Sha256::digest(secret.as_bytes()).to_vec()
 }
 

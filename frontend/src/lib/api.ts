@@ -89,6 +89,8 @@ export const api = {
   posts: () => get<PostSummary[]>("/api/posts"),
   read: (slug: string) => get<ReadPost>(`/api/read/${encodeURIComponent(slug)}`),
   source: (id: string) => get<PostSource>(`/api/posts/${id}`),
+  version: async (id: string): Promise<number> =>
+    (await get<{ version: number }>(`/api/posts/${id}/version`)).version,
   create: async (): Promise<PostSource> => (await send("POST", "/api/posts", {})).json(),
   update: async (id: string, update: PostUpdate): Promise<PostSource> =>
     (await send("PUT", `/api/posts/${id}`, update)).json(),

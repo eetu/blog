@@ -54,7 +54,7 @@
       {asking.host
         ? `the answer goes to ${asking.host}.`
         : "the answer goes to an app on this computer."}
-      allow it only if you just started this yourself. it lasts 30 days, or until you disconnect it.
+      allow it only if you just started this yourself. it lasts 7 days, or until you disconnect it.
     </p>
     <div class="actions">
       <button type="button" class="btn" disabled={answered} onclick={() => answer("refuse")}

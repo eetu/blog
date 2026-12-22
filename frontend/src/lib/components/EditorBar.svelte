@@ -43,6 +43,9 @@
     if (editor.dirty) {
       return "not saved";
     }
+    if (editor.updated) {
+      return "updated";
+    }
     return editor.empty ? "" : "saved";
   });
 

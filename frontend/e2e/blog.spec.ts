@@ -121,7 +121,8 @@ test("a draft outlives a failed save, a change elsewhere and a trip out", async 
   await body.fill("One.");
   await expect(status).toHaveText("saved");
 
-  // Another tab gets there first.
+  // Another tab gets there first, and this one only finds out as it saves.
+  await page.route("**/version", (route) => route.abort());
   const other = await page.context().newPage();
   await other.goto(page.url());
   await other.getByLabel("post in markdown").fill("Theirs.");
@@ -138,6 +139,47 @@ test("a draft outlives a failed save, a change elsewhere and a trip out", async 
   await expect(page).toHaveURL("/");
   await page.goto(address);
   await expect(body).toHaveValue("Theirs and mine.");
+});
+
+test("an open post follows changes made elsewhere", async ({ page }) => {
+  await signIn(page, "Fia Follow");
+  await page.getByRole("button", { name: "write" }).click();
+  await page.getByLabel("title").fill("Followed");
+  const body = page.getByLabel("post in markdown");
+  const status = page.locator(".status");
+  await body.fill("One. Two.");
+  await expect(status).toHaveText("saved");
+  await body.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(4, 4));
+
+  const other = await page.context().newPage();
+  const theirs = other.getByLabel("post in markdown");
+  await other.goto(page.url());
+  await theirs.fill("Zero. One. Two.");
+  await expect(body).toHaveValue("Zero. One. Two.");
+  await expect(status).toHaveText("updated");
+  await expect(page.getByRole("region", { name: "preview" }).getByText("Zero.")).toBeVisible();
+  expect(await body.evaluate((area: HTMLTextAreaElement) => area.selectionStart)).toBe(10);
+
+  // A published post keeps unsaved text, and asks at once.
+  await publish(page);
+  await expect(page).toHaveURL(/\/posts\/followed$/);
+  await page.getByRole("link", { name: "edit" }).click();
+  await body.fill("Mine.");
+  await other.reload();
+  await theirs.fill("Theirs.");
+  await other.getByRole("button", { name: "save", exact: true }).click();
+  await expect(page.getByText("changed elsewhere, not saved")).toBeVisible();
+  await expect(body).toHaveValue("Mine.");
+
+  // A reader who comes back gets the latest text.
+  const reader = await page.context().newPage();
+  await reader.goto("/posts/followed");
+  await expect(reader.getByText("Theirs.")).toBeVisible();
+  await theirs.fill("Theirs again.");
+  await other.getByRole("button", { name: "save", exact: true }).click();
+  await expect(other.locator(".status")).toHaveText("saved");
+  await reader.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(reader.getByText("Theirs again.")).toBeVisible();
 });
 
 test("who reads a post changes without its unsaved text", async ({ page, browser }) => {

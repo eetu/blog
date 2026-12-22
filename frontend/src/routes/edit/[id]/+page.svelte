@@ -13,6 +13,7 @@
 
   const AUTOSAVE_MS = 1000;
   const RETRY_MS = 10_000;
+  const FOLLOW_MS = 3000;
 
   type Question = Audience | "publish" | "delete" | "resolve" | "leave";
 
@@ -80,6 +81,18 @@
       editor.told = text;
     }
   };
+
+  // An agent or another tab may save this post while it is open here.
+  const follow = async () => {
+    if (document.visibilityState === "visible" && asking === null && (await editor?.follow())) {
+      await tell("updated with a change made elsewhere");
+    }
+  };
+
+  $effect(() => {
+    const timer = setInterval(follow, FOLLOW_MS);
+    return () => clearInterval(timer);
+  });
 
   const save = async () => {
     if (editor?.dirty && (await editor.save())) {
@@ -180,6 +193,7 @@
   };
 </script>
 
+<svelte:document onvisibilitychange={follow} />
 <svelte:window {onkeydown} />
 <svelte:head><title>{editor?.title || "untitled"} · editing</title></svelte:head>
 

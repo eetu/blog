@@ -18,6 +18,8 @@ const NOW: Record<Audience, string> = {
   author: "now a draft, only you can read it",
 };
 
+const FIELDS = ["title", "body", "theme"] as const;
+
 const fieldsOf = ({ title, body, theme }: Fields): Fields => ({ title, body, theme });
 
 const isMarkdown = (file: File): boolean => /\.(md|markdown)$/i.test(file.name);
@@ -39,6 +41,8 @@ export class Editor {
   saving = $state(false);
   uploading = $state(0);
   trouble = $state.raw<Trouble | null>(null);
+  /** The text on screen came from elsewhere, and nothing was saved here since. */
+  updated = $state(false);
   /** For screen readers: what the author's own action led to. */
   told = $state("");
   #version = 0;
@@ -103,6 +107,7 @@ export class Editor {
           version: this.#version,
         });
         this.#saved = sent;
+        this.updated = false;
         this.#version = source.version;
         this.#standing(source);
         if (this.trouble?.kind === "unsaved") {
@@ -163,6 +168,41 @@ export class Editor {
         return false;
       }
     });
+
+  /**
+   * Takes over a version saved elsewhere, and says whether the text changed. Unsaved
+   * text here is kept, and becomes a conflict only if the other text changed too.
+   */
+  follow = async (): Promise<boolean> => {
+    await this.#last;
+    const seen = this.#version;
+    const waits = () => this.saving || this.#version !== seen || this.trouble?.kind === "conflict";
+    try {
+      if (waits() || (await api.version(this.id)) === seen) {
+        return false;
+      }
+      const now = await api.source(this.id);
+      if (waits() || now.version <= seen) {
+        return false;
+      }
+      const theirs = fieldsOf(now);
+      if (FIELDS.every((field) => theirs[field] === this.#saved[field])) {
+        this.#version = now.version;
+        this.#standing(now);
+        return false;
+      }
+      if (this.dirty) {
+        this.trouble = { kind: "conflict", text: "changed elsewhere, not saved" };
+        return false;
+      }
+      this.#load(now);
+      this.updated = true;
+      return true;
+    } catch {
+      // The next look, or the next save, finds out.
+      return false;
+    }
+  };
 
   /** Ends a conflict: the other version replaces the text here, or the other way round. */
   resolve = async (keep: "theirs" | "mine"): Promise<boolean> => {

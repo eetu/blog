@@ -19,6 +19,8 @@ scripts/      local Postgres, e2e server
   frontend puts that HTML on the page as is. Images load only from `/api/images/`.
 - **A slug is set at the first publish and never changes.** Saves carry the version they started
   from; a stale one is a 409.
+- **An open editor polls the post's version** and takes over a newer text (`follow` in
+  `editor.svelte.ts`). Unsaved text is never replaced: it becomes a conflict.
 - **Drafts save themselves; a published post changes only on "save".** Who can read it is a separate
   action, applied at once after a question, and never carries unsaved text (`editor.svelte.ts`).
 - **The API and the MCP tools share `open_draft`, `own_post` and `save` in `posts.rs`**, so the rules
