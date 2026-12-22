@@ -5,6 +5,8 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and vers
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-22
+
 ### Added
 
 - Posts in Markdown with images, tables, footnotes and highlighted code, in one of six colour
@@ -13,4 +15,5 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and vers
 - Sign-in with any OpenID Connect provider.
 - An MCP server for drafting and editing posts from a coding agent.
 
-[Unreleased]: https://github.com/eetu/blog/commits/main
+[Unreleased]: https://github.com/eetu/blog/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/eetu/blog/releases/tag/v0.1.0
