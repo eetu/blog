@@ -1,0 +1,208 @@
+/* Rendered Markdown. Global because the HTML arrives from the backend, outside
+ * any component's scope. */
+
+.prose {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  overflow-wrap: break-word;
+}
+
+.prose > * {
+  max-width: var(--blog-measure);
+  margin-inline: auto;
+}
+
+/* As wide as the content asks for, from the text's width to the whole column. */
+.prose > :is(pre, table) {
+  width: fit-content;
+  min-width: min(100%, var(--blog-measure));
+  max-width: 100%;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose :is(p, ul, ol, table, pre, blockquote, figure, .markdown-alert) {
+  margin-block: 0 1.25rem;
+}
+
+.prose :is(h1, h2, h3, h4) {
+  margin-block: 2.5rem 0.75rem;
+  scroll-margin-top: 4.5rem;
+}
+
+.prose h1 {
+  font-size: 1.75rem;
+}
+
+.prose h2 {
+  font-size: 1.5rem;
+}
+
+.prose h3 {
+  font-size: 1.2rem;
+}
+
+.prose a {
+  color: var(--halo-accent-ink);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+
+.prose a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.prose a.anchor {
+  position: absolute;
+  width: 1.2em;
+  margin-left: -1.2em;
+  opacity: 0;
+  text-decoration: none;
+}
+
+.prose a.anchor::before {
+  content: "#";
+}
+
+.prose a.anchor:focus-visible,
+.prose :is(h1, h2, h3, h4):hover a.anchor {
+  opacity: 1;
+}
+
+.prose :is(ul, ol) {
+  padding-left: 1.4rem;
+}
+
+.prose li + li {
+  margin-top: 0.3rem;
+}
+
+.prose li::marker {
+  color: var(--halo-text-muted);
+}
+
+.prose li:has(> input[type="checkbox"]) {
+  list-style: none;
+  margin-left: -1.4rem;
+}
+
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--halo-radius);
+}
+
+/* An image that isn't uploaded has no src: show its description as a gap to fill. */
+.prose img:not([src]) {
+  padding: 1rem;
+  border: 1px dashed var(--halo-border);
+  color: var(--halo-text-muted);
+}
+
+.prose code {
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+  background: var(--halo-accent-soft);
+  font:
+    0.875em / 1.5 ui-monospace,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    monospace;
+}
+
+.prose pre {
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  border-radius: var(--halo-radius);
+  background: var(--halo-bg-main);
+  box-shadow: var(--halo-shadow);
+}
+
+.prose pre code {
+  padding: 0;
+  background: none;
+}
+
+.prose table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.prose :is(th, td) {
+  padding: 0.5rem 1rem 0.5rem 0;
+  border-bottom: 1px solid var(--halo-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose th {
+  font-family: var(--halo-font-heading);
+  font-weight: 600;
+}
+
+.prose blockquote {
+  padding-left: 1rem;
+  border-left: 3px solid var(--halo-accent);
+  color: var(--halo-text-muted);
+}
+
+.prose hr {
+  margin-block: 2.5rem;
+  border: 0;
+  border-top: 1px solid var(--halo-border);
+}
+
+.prose .markdown-alert {
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--halo-radius);
+  background: var(--halo-info-soft);
+}
+
+.prose .markdown-alert > :last-child {
+  margin-bottom: 0;
+}
+
+.prose .markdown-alert-title {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.prose .markdown-alert-tip {
+  background: var(--halo-success-soft);
+}
+
+.prose .markdown-alert-warning {
+  background: var(--halo-warning-soft);
+}
+
+.prose .markdown-alert-caution {
+  background: var(--halo-danger-soft);
+}
+
+.prose .footnotes {
+  margin-top: 3rem;
+  border-top: 1px solid var(--halo-border);
+  font-size: 0.9rem;
+}
+
+.hl-comment {
+  color: var(--halo-text-muted);
+}
+
+.hl-string,
+.hl-constant {
+  color: var(--halo-accent-ink);
+}
+
+.hl-keyword,
+.hl-storage,
+.hl-entity.hl-name {
+  font-weight: 600;
+}

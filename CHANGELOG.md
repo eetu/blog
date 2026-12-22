@@ -1,0 +1,16 @@
+# Changelog
+
+The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Posts in Markdown with images, tables, footnotes and highlighted code, in one of six colour
+  themes. Drafts save themselves.
+- Each post is for members only or public. A public post has its own link preview.
+- Sign-in with any OpenID Connect provider.
+- An MCP server for drafting and editing posts from a coding agent.
+
+[Unreleased]: https://github.com/eetu/blog/commits/main

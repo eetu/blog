@@ -1,0 +1,134 @@
+/* The app's own base on top of halo.css: page, buttons, inputs, badges. */
+
+:root {
+  --blog-band: var(--halo-bg-main);
+  --blog-on-band: var(--halo-text-main);
+  /* Running text; pictures, code and tables that need more go up to --blog-wide. */
+  --blog-measure: 54rem;
+  --blog-wide: 84rem;
+  --blog-gutter: clamp(1rem, 4vw, 2rem);
+}
+
+html {
+  /* 16px up to a 1920px window, 18px at 2560, 22px at 3840: every rem grows with it. */
+  font-size: clamp(100%, 0.625rem + 0.3125vw, 150%);
+  background: var(--halo-body);
+  scroll-padding-top: 4.5rem;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--halo-body);
+  color: var(--halo-text-main);
+  font-family: var(--halo-font-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--halo-font-heading);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--halo-accent-ink);
+  outline-offset: 2px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--halo-border);
+  border-radius: var(--halo-radius);
+  background: var(--halo-bg-main);
+  color: var(--halo-text-main);
+  font: 500 0.875rem / 1 var(--halo-font-body);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--halo-d-fast),
+    border-color var(--halo-d-fast);
+}
+
+.btn:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn:enabled:not([aria-disabled="true"]):hover,
+a.btn:hover {
+  border-color: var(--halo-text-muted);
+}
+
+.btn.primary {
+  border-color: var(--halo-accent);
+  background: var(--halo-accent);
+  color: var(--halo-on-accent);
+}
+
+.btn.danger {
+  color: var(--halo-danger);
+}
+
+.btn.bare {
+  border-color: transparent;
+  background: transparent;
+}
+
+.btn.icon {
+  width: 2.25rem;
+  padding: 0;
+  justify-content: center;
+}
+
+.btn svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: none;
+}
+
+.field {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--halo-border);
+  border-radius: var(--halo-radius);
+  background: var(--halo-bg-main);
+  color: inherit;
+  font: inherit;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--halo-radius-pill);
+  background: var(--halo-accent-soft);
+  color: var(--halo-text-main);
+  font: 500 0.75rem / 1.4 var(--halo-font-heading);
+}
+
+.badge svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.quiet {
+  color: var(--halo-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    /* biome-ignore lint/complexity/noImportantStyles: outranks every component on purpose */
+    transition: none !important;
+  }
+}

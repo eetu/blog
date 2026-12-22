@@ -1,0 +1,23 @@
+name: Dependabot
+
+# .github/dependabot.yaml held to the house cooldowns and groups, and a Dependabot pull request
+# merged once CI gate passes.
+on:
+  pull_request:
+
+jobs:
+  dependabot:
+    name: Dependabot
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: eetu/actions/dependabot@1dd4642c89c095d59ffd2f8b67e796e3f6bd991f # v1.4.0
+        with:
+          app-client-id: ${{ secrets.AUTOMERGE_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}

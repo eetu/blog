@@ -1,0 +1,160 @@
+//! Who is asking. A signed cookie holds the user id and its expiry; the name
+//! comes from the database.
+
+use axum::Json;
+use axum::extract::{FromRequestParts, State};
+use axum::http::StatusCode;
+use axum::http::request::Parts;
+use axum_extra::extract::cookie::{Cookie, SameSite, SignedCookieJar};
+use serde::{Deserialize, Serialize};
+use time::{Duration, OffsetDateTime};
+
+use crate::AppState;
+use crate::config::SignIn;
+use crate::error::{AppError, AppResult};
+use crate::slug::slugify;
+
+const COOKIE: &str = "blog_session";
+const LIFETIME: Duration = Duration::days(30);
+
+#[derive(Clone, Serialize, sqlx::FromRow)]
+pub struct User {
+    pub id: String,
+    pub name: String,
+}
+
+/// The signed-in user, if any. Handlers open to the public take this one.
+pub struct Viewer(pub Option<User>);
+
+impl Viewer {
+    pub fn id(&self) -> Option<&str> {
+        self.0.as_ref().map(|user| user.id.as_str())
+    }
+}
+
+/// A signed-in user, or 401.
+pub struct Auth(pub User);
+
+impl FromRequestParts<AppState> for Viewer {
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> AppResult<Self> {
+        let Ok(jar) =
+            SignedCookieJar::<axum_extra::extract::cookie::Key>::from_request_parts(parts, state)
+                .await;
+        let Some(cookie) = jar.get(COOKIE) else {
+            return Ok(Self(None));
+        };
+        let now = OffsetDateTime::now_utc().unix_timestamp();
+        let Some(id) = unexpired(cookie.value(), now) else {
+            return Ok(Self(None));
+        };
+        let user = sqlx::query_as("SELECT id, name FROM users WHERE id = $1")
+            .bind(id)
+            .fetch_optional(&state.db)
+            .await?;
+        Ok(Self(user))
+    }
+}
+
+impl FromRequestParts<AppState> for Auth {
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> AppResult<Self> {
+        let viewer = Viewer::from_request_parts(parts, state).await?;
+        viewer.0.map(Self).ok_or(AppError::Unauthorized)
+    }
+}
+
+/// The user id in a cookie value of the form `<unix expiry>|<id>`.
+fn unexpired(value: &str, now: i64) -> Option<&str> {
+    let (expiry, id) = value.split_once('|')?;
+    (expiry.parse::<i64>().ok()? > now).then_some(id)
+}
+
+/// `any_name` is the local version's sign-in form; otherwise the provider has it.
+#[derive(Serialize)]
+pub struct Me {
+    user: Option<User>,
+    any_name: bool,
+}
+
+impl Me {
+    fn new(state: &AppState, user: Option<User>) -> Json<Self> {
+        Json(Self {
+            user,
+            any_name: matches!(state.cfg.sign_in, SignIn::AnyName),
+        })
+    }
+}
+
+pub async fn me(State(state): State<AppState>, viewer: Viewer) -> Json<Me> {
+    Me::new(&state, viewer.0)
+}
+
+#[derive(Deserialize)]
+pub struct DevSignIn {
+    name: String,
+}
+
+/// The local stand-in for an identity provider: signs in as whatever name it is given.
+pub async fn dev_sign_in(
+    State(state): State<AppState>,
+    jar: SignedCookieJar,
+    Json(form): Json<DevSignIn>,
+) -> AppResult<(SignedCookieJar, Json<Me>)> {
+    if !matches!(state.cfg.sign_in, SignIn::AnyName) {
+        return Err(AppError::NotFound);
+    }
+    let name = form.name.trim();
+    if name.is_empty() || name.chars().count() > 80 {
+        return Err(AppError::Invalid("a name is 1 to 80 characters"));
+    }
+    let id = format!("dev:{}", slugify(name));
+    let (jar, user) = begin(&state, jar, &id, name).await?;
+    Ok((jar, Me::new(&state, Some(user))))
+}
+
+/// Starts a session, and brings the person's name up to date.
+pub async fn begin(
+    state: &AppState,
+    jar: SignedCookieJar,
+    id: &str,
+    name: &str,
+) -> AppResult<(SignedCookieJar, User)> {
+    let user: User = sqlx::query_as(
+        "INSERT INTO users (id, name) VALUES ($1, $2)
+         ON CONFLICT (id) DO UPDATE SET name = excluded.name
+         RETURNING id, name",
+    )
+    .bind(id)
+    .bind(name)
+    .fetch_one(&state.db)
+    .await?;
+
+    let expiry = (OffsetDateTime::now_utc() + LIFETIME).unix_timestamp();
+    let cookie = Cookie::build((COOKIE, format!("{expiry}|{}", user.id)))
+        .path("/")
+        .http_only(true)
+        .secure(state.cfg.secure_cookies())
+        .same_site(SameSite::Lax)
+        .max_age(LIFETIME);
+    Ok((jar.add(cookie), user))
+}
+
+pub async fn sign_out(jar: SignedCookieJar) -> (SignedCookieJar, StatusCode) {
+    let gone = Cookie::build(COOKIE).path("/");
+    (jar.remove(gone), StatusCode::NO_CONTENT)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::unexpired;
+
+    #[test]
+    fn a_session_ends_at_its_expiry() {
+        assert_eq!(unexpired("100|dev:aino", 99), Some("dev:aino"));
+        assert_eq!(unexpired("100|dev:aino", 100), None);
+        assert_eq!(unexpired("dev:aino", 0), None);
+    }
+}

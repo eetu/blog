@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Checks only what is staged.
+set -euo pipefail
+staged="$(git diff --cached --name-only --diff-filter=ACMR)"
+if grep -q '^frontend/' <<<"$staged"; then
+  (cd frontend && node .yarn/releases/yarn-*.cjs validate)
+fi
+if grep -qE '^(backend/|integration/|Cargo\.)' <<<"$staged"; then
+  cargo clippy --workspace --all-targets -- -D warnings
+  cargo fmt --all -- --check
+fi

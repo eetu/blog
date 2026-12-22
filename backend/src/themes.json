@@ -1,0 +1,8 @@
+[
+  {"id":"halo","name":"halo","swatches":["#f78f08","#d9d9d9","#767676","#252525"],"band":"#0f0f0f","on_band":"#ededed"},
+  {"id":"126","name":"ochre & blue","swatches":["#ebd3a2","#e2b540","#1c4286"],"band":"#1c4286","on_band":"#ebd3a2"},
+  {"id":"155","name":"vermilion & teal","swatches":["#eb5324","#00978d","#051230"],"band":"#051230","on_band":"#eb5324"},
+  {"id":"273","name":"pink & plum","swatches":["#f9c1ce","#7d133a","#a36752","#b6bfc1"],"band":"#7d133a","on_band":"#f9c1ce"},
+  {"id":"307","name":"carmine & lavender","swatches":["#cc1236","#b5b1d8","#a36aa5","#501345"],"band":"#501345","on_band":"#b5b1d8"},
+  {"id":"348","name":"olive & forest","swatches":["#c1c494","#437742","#253122","#501345"],"band":"#253122","on_band":"#c1c494"}
+]

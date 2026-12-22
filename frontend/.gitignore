@@ -1,0 +1,8 @@
+node_modules
+/.svelte-kit
+/dist
+/test-results
+/playwright-report
+.yarn/*
+!.yarn/releases
+vite.config.ts.timestamp-*
