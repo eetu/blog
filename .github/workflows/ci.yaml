@@ -184,7 +184,7 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo build --locked -p blog-backend
-      - run: cargo test --workspace --locked -- --include-ignored
+      - run: cargo test --workspace --locked --no-fail-fast -- --include-ignored
       - name: Remember the pass
         if: github.event_name == 'pull_request'
         run: mkdir -p .passed && echo ok >.passed/ok

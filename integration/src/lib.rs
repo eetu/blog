@@ -281,12 +281,11 @@ async fn answer(request: RequestBuilder) -> (StatusCode, Value) {
     )
 }
 
-/// The backend beside the test binary: target/<profile>/deps/ → target/<profile>/.
+/// The backend beside this test program's build folder, wherever cargo puts that.
 fn binary() -> PathBuf {
-    let mut path = std::env::current_exe().expect("current_exe");
-    path.pop();
-    if path.ends_with("deps") {
-        path.pop();
-    }
-    path.join("blog-backend")
+    let test = std::env::current_exe().unwrap_or_default();
+    test.ancestors()
+        .map(|folder| folder.join("blog-backend"))
+        .find(|file| file.is_file())
+        .unwrap_or_else(|| "blog-backend".into())
 }
