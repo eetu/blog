@@ -17,11 +17,12 @@ WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY backend/Cargo.toml backend/
 COPY integration/Cargo.toml integration/
-# Empty crates: the dependencies stay cached until a manifest changes.
+# Empty crates: the dependencies stay cached until a manifest changes. They use none of them, so
+# cargo's warnings mean nothing here.
 RUN mkdir -p backend/src integration/src \
     && echo 'fn main() {}' >backend/src/main.rs \
     && touch backend/src/lib.rs integration/src/lib.rs \
-    && cargo build --release --locked -p blog-backend
+    && CARGO_BUILD_WARNINGS=allow cargo build --release --locked -p blog-backend
 
 FROM dependencies AS backend
 COPY backend ./backend
