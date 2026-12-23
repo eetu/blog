@@ -4,7 +4,7 @@ members = ["backend", "integration"]
 
 [workspace.package]
 edition = "2024"
-version = "0.1.0"
+version = "0.1.1"
 
 [workspace.dependencies]
 ammonia = "4.2"
