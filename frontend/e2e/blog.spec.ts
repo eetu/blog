@@ -75,6 +75,34 @@ test("a post goes from imported file to public page", async ({ page, browser }) 
   expect(problems).toEqual([]);
 });
 
+test("a heading's link stays beside its text", async ({ page }) => {
+  await signIn(page, "Hilla Heading");
+  await page.getByRole("button", { name: "write" }).click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "links.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from(
+      "# Links\n\n## Further reading\n\nText.\n\n## A heading long enough to take two lines on a phone\n\nText.",
+    ),
+  });
+  await expect(page.getByText("saved", { exact: true })).toBeVisible();
+  await publish(page);
+  await expect(page).toHaveURL(/\/posts\/links$/);
+
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const name of [/Further reading/, /A heading long enough/]) {
+      const heading = page.getByRole("heading", { name });
+      await heading.hover();
+      const link = heading.locator("a.anchor");
+      await expect(link).toHaveCSS("opacity", "1");
+      const [text, hash] = [await heading.boundingBox(), await link.boundingBox()];
+      expect(hash?.x).toBeGreaterThanOrEqual(0);
+      expect((hash?.x ?? 0) + (hash?.width ?? 0)).toBeLessThanOrEqual((text?.x ?? 0) + 0.5);
+    }
+  }
+});
+
 test("a published post asks before unsaved changes are lost", async ({ page }) => {
   await signIn(page, "Reino Reader");
   await page.getByRole("button", { name: "write" }).click();

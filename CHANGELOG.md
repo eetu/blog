@@ -16,6 +16,10 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and vers
 - Signing in lasts 7 days instead of 30, and so does a coding agent's connection. Everyone signs
   in again once after this update.
 
+### Fixed
+
+- The `#` link beside a heading no longer covers the heading's last letters.
+
 ### Security
 
 - Signing out ends the session itself, so a copy of its cookie stops working too.
