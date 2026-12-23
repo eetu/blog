@@ -28,6 +28,7 @@
 }
 
 .prose :is(h1, h2, h3, h4) {
+  position: relative;
   margin-block: 2.5rem 0.75rem;
   scroll-margin-top: 4.5rem;
 }
@@ -54,16 +55,20 @@
   text-decoration-thickness: 2px;
 }
 
+/* In the margin, level with the heading's first line. */
 .prose a.anchor {
   position: absolute;
-  width: 1.2em;
-  margin-left: -1.2em;
+  top: 0;
+  right: 100%;
+  padding-right: 0.12em;
   opacity: 0;
   text-decoration: none;
 }
 
 .prose a.anchor::before {
   content: "#";
+  /* Small enough for a phone's margin. */
+  font-size: 0.7em;
 }
 
 .prose a.anchor:focus-visible,
